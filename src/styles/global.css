@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-canvas: light-dark(#f4f2ec, #141513);
+  --color-card: light-dark(#faf9f5, #1c1e1b);
+  --color-line: light-dark(#d6d1c4, #2d312b);
+  --color-ink: light-dark(#141517, #ebe5d5);
+  --color-muted: light-dark(#5a584f, #a9a595);
+  --color-link: light-dark(#1b4b8a, #8db4e8);
+  --color-accent: light-dark(#d9481e, #ee6c3b);
+  --color-button: light-dark(#bf3c16, #ee6c3b);
+  --color-on-button: light-dark(#ffffff, #141513);
+}
+
+@theme inline {
+  --font-head: var(--font-bricolage);
+  --font-body: var(--font-public-sans);
+  --font-mono: var(--font-commit-mono);
+}
+
+:root {
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    background: radial-gradient(var(--color-line) 1px, transparent 1px) var(--color-canvas);
+    background-size: 24px 24px;
+    color: var(--color-ink);
+    font-family: var(--font-public-sans);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-bricolage);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  a {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-link);
+    outline-offset: 3px;
+  }
+}

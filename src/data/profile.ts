@@ -1,4 +1,4 @@
-export interface Portfolio {
+export interface Profile {
   handle: string;
   name: string;
   title: string;
@@ -7,7 +7,7 @@ export interface Portfolio {
   resume: string;
 }
 
-export const portfolio: Portfolio = {
+export const profile: Profile = {
   handle: "dnitros.dev",
   name: "Digvijay Singh",
   title: "Digvijay Singh, DevOps Engineer",

@@ -20,7 +20,7 @@ npm test        # Playwright tests against dist/, so build first
 
 ## Content
 
-- All personal text lives in `src/data/portfolio.ts`. Components contain none.
+- All personal text lives in `src/data/`, one file per section, each with its own type. Components contain none.
 - Never invent a role, employer, number or tool. Ask instead.
 - The resume lives in a separate repo and is served at `https://resume.dnitros.dev`. Link to it; never add it here.
 
@@ -31,6 +31,9 @@ npm test        # Playwright tests against dist/, so build first
 - Never set `Cache-Control: no-transform`. It stops Cloudflare from adding its analytics script.
 - All content is readable without JavaScript. Use native HTML and CSS first, and a small script only for extras such as the theme toggle. Do not add a UI framework.
 - Loading the page makes no request to another site, apart from Cloudflare's analytics script.
+- The script that applies a saved theme goes through `injectScript` in `astro.config.mjs`. Astro adds its hash to the Content Security Policy, which it does not do for `<script is:inline>`.
+- Astro applies the Content Security Policy only to a build, so check scripts and styles with `npm run build`, not `npm run dev`.
+- On the live site, expect one Content Security Policy error in the console. It comes from the bot check Cloudflare adds, which stays on for the whole domain.
 - Do not add `@astrojs/check`. It does not support TypeScript 7.
 - Meet WCAG 2.2 AA in light and dark themes, and respect `prefers-reduced-motion`.
 

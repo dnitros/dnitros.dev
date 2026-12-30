@@ -1,0 +1,36 @@
+<button
+  type="button"
+  data-theme-toggle
+  hidden
+  class="min-h-11 cursor-pointer rounded-xs border border-line px-3 hover:border-ink"
+></button>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>("[data-theme-toggle]")!;
+  const root = document.documentElement;
+  const systemLight = matchMedia("(prefers-color-scheme: light)");
+
+  const nextTheme = () => {
+    const current = root.dataset.theme ?? (systemLight.matches ? "light" : "dark");
+    return current === "light" ? "dark" : "light";
+  };
+
+  const showLabel = () => {
+    const next = nextTheme();
+    button.textContent = next === "dark" ? "Dark" : "Light";
+    button.setAttribute("aria-label", `Switch to ${next} theme`);
+  };
+
+  button.addEventListener("click", () => {
+    const next = nextTheme();
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem("theme", next);
+    } catch {}
+    showLabel();
+  });
+
+  systemLight.addEventListener("change", showLabel);
+  showLabel();
+  button.hidden = false;
+</script>

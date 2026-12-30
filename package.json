@@ -10,8 +10,11 @@
   },
   "devDependencies": {
     "@astrojs/ts-content-mapper": "0.2.1",
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
     "astro": "7.5.5",
+    "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
     "wrangler": "4.177.0"
   }
