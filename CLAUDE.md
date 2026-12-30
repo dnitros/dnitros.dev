@@ -2,6 +2,14 @@
 
 Personal portfolio at `https://dnitros.dev`: one static page, built with Astro and Tailwind.
 
+## Commands
+
+```sh
+npm run dev     # local server with live reload
+npm run build   # type check, then build to dist/
+npm test        # Playwright tests against dist/, so build first
+```
+
 ## Workflow
 
 - Commit directly to `main`. Do not create branches or pull requests.
