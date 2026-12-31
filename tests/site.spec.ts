@@ -206,7 +206,18 @@ test("top row on a wide screen", async ({ page }) => {
   ]);
   for (const link of await header.getByRole("link").all()) await expect(link).toBeVisible();
   await expect(header.locator("button[popovertarget=menu]")).toBeHidden();
-  await expect(header.getByRole("link", { name: "dnitros.dev" })).toHaveAttribute("href", "/#top");
+});
+
+test("dnitros.dev goes to the top with a clean address", async ({ page }) => {
+  for (const start of ["/", "/#contact", "/nope"]) {
+    await page.goto(start);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await page.getByRole("banner").getByRole("link", { name: "dnitros.dev" }).click();
+
+    await expect(page, `from ${start}`).toHaveURL("http://localhost:4321/");
+    await expect.poll(() => page.evaluate(() => scrollY), `from ${start}`).toBe(0);
+    await expect(page.locator("h1")).toHaveText("Digvijay Singh");
+  }
 });
 
 test("headings clear the sticky row", async ({ page }) => {
