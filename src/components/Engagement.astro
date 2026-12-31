@@ -1,0 +1,35 @@
+---
+import type { Engagement } from "../data/experience";
+import TagList from "./TagList.astro";
+
+type Props = Engagement;
+
+const { client, role, start, end, result, bullets, stack, open } = Astro.props;
+---
+
+<details class="group border-t border-line" open={open}>
+  <summary
+    class="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 py-4 [&::-webkit-details-marker]:hidden"
+  >
+    <span class="flex flex-wrap items-baseline gap-x-3">
+      <span class="font-bold">{client}</span>
+      <span class="text-muted">{role}</span>
+      <span class="text-muted sm:ml-auto">{start} – {end}</span>
+    </span>
+    <span
+      aria-hidden="true"
+      class="row-span-2 w-4 text-center font-mono text-[22px] leading-none before:content-['+'] group-open:before:content-['−']"
+    ></span>
+    <span>{result}</span>
+  </summary>
+  <ul class="space-y-2.5 pt-1 pb-4">
+    {
+      bullets.map((bullet) => (
+        <li class="relative max-w-[68ch] pl-5 before:absolute before:top-[.68em] before:left-0.5 before:size-1.5 before:bg-accent">
+          {bullet}
+        </li>
+      ))
+    }
+  </ul>
+  <div class="pb-6"><TagList items={stack} /></div>
+</details>

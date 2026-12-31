@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { jobs } from "../src/data/experience";
 import { profile, yearsSince } from "../src/data/profile";
 
 const LIGHT = "rgb(244, 242, 236)";
@@ -59,6 +60,45 @@ test("hero and nameplate", async ({ page }) => {
     "cut by 70%",
   ]);
   for (const row of await nameplate.locator("dt, dd").all()) await expect(row).toBeVisible();
+});
+
+test("only John Lewis starts open", async ({ page }) => {
+  await page.goto("/");
+
+  const rows = page.locator("details");
+  const expected = [
+    ["John Lewis", "DevOps Engineer", "May 2025 – Present", "Deploys went from weeks to 3–5 minutes per environment"],
+    ["SportRadar", "DevOps Engineer", "Mar 2024 – Apr 2025", "API response times cut by 80–85%"],
+    ["Credem Bank", "Client Enablement", "Oct 2023 – Feb 2024", "Validation time cut by 70%, with 99% data accuracy"],
+    ["John Deere", "Backend Engineer", "Oct 2021 – Sep 2023", "Owned all DevOps for a 14-person team"],
+    ["AT&T", "Workflow Developer", "Jan 2021 – Oct 2021", "Redesigned support workflows to resolve incidents faster"],
+    ["British Telecom", "Systems Engineer", "Dec 2018 – Dec 2020", "Ran and supported a network monitoring platform"],
+  ];
+  await expect(rows).toHaveCount(expected.length);
+  for (const [i, texts] of expected.entries()) {
+    const row = rows.nth(i);
+    expect(await row.evaluate((element: HTMLDetailsElement) => element.open)).toBe(i === 0);
+    for (const text of texts) {
+      await expect(row.locator("summary").getByText(text, { exact: true })).toBeVisible();
+    }
+  }
+});
+
+test("a row opens from the keyboard", async ({ page }) => {
+  await page.goto("/");
+
+  const isOpen = (client: string) =>
+    page
+      .locator("details", { hasText: client })
+      .evaluate((element: HTMLDetailsElement) => element.open);
+  await page.locator("summary", { hasText: "SportRadar" }).focus();
+  await page.keyboard.press("Enter");
+  expect(await isOpen("SportRadar")).toBe(true);
+  expect(await isOpen("John Lewis")).toBe(true);
+
+  await page.keyboard.press("Space");
+  expect(await isOpen("SportRadar")).toBe(false);
+  expect(await isOpen("John Lewis")).toBe(true);
 });
 
 test("links are right", async ({ page }) => {
@@ -138,6 +178,18 @@ test.describe("without JavaScript", () => {
       summary,
       ...nameplate.facts.flat(),
       ...nameplate.results.flat(),
+      ...jobs.flatMap(({ employer, title, start, end, place, engagements }) => [
+        `${title}, ${employer}`,
+        `${start} – ${end}, ${place}`,
+        ...engagements.flatMap((row) => [
+          row.client,
+          row.role,
+          `${row.start} – ${row.end}`,
+          row.result,
+          ...row.bullets,
+          ...row.stack,
+        ]),
+      ]),
     ]) {
       expect(text).toContain(shown);
     }
