@@ -1,0 +1,25 @@
+---
+import { profile } from "../data/profile";
+import CopyEmail from "./CopyEmail.astro";
+import Section from "./Section.astro";
+
+const { email, links } = profile;
+---
+
+<Section id="contact" title="Contact">
+  <a
+    href={`mailto:${email}`}
+    class="inline-flex min-h-11 items-center font-head text-[clamp(24px,3.4vw,40px)] leading-tight"
+    >{email}</a
+  >
+  <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <CopyEmail email={email} />
+    {
+      links.map(({ label, url }) => (
+        <a href={url} class="inline-flex min-h-11 items-center">
+          {label}
+        </a>
+      ))
+    }
+  </div>
+</Section>

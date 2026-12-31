@@ -1,0 +1,30 @@
+---
+import { projects } from "../data/projects";
+import Section from "./Section.astro";
+import TagList from "./TagList.astro";
+---
+
+<Section id="projects" title="Projects">
+  <div class="space-y-4">
+    {
+      projects.map(({ name, text, tags, url }) => (
+        <article class="rounded-xs border border-line bg-card p-6 hover:shadow-[2px_2px_0_var(--color-ink)]">
+          <div class="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+            <h3 class="text-[21px] font-bold">
+              {url ? (
+                <a href={url} class="inline-flex min-h-11 items-center">
+                  {name}
+                </a>
+              ) : (
+                name
+              )}
+            </h3>
+            {!url && <span class="text-base text-muted">Private repo</span>}
+          </div>
+          <p class="mt-1 mb-4 max-w-[62ch]">{text}</p>
+          <TagList items={tags} />
+        </article>
+      ))
+    }
+  </div>
+</Section>

@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { education } from "../src/data/education";
 import { jobs } from "../src/data/experience";
 import { profile, yearsSince } from "../src/data/profile";
+import { projects } from "../src/data/projects";
+import { skills } from "../src/data/skills";
 
 const LIGHT = "rgb(244, 242, 236)";
 const DARK = "rgb(20, 21, 19)";
@@ -20,7 +23,7 @@ test("page shows who this is", async ({ page }) => {
   await expect(
     page.getByText("I used to build backend services. Now I run the platforms they run on."),
   ).toBeVisible();
-  await expect(page.locator('a[href="mailto:digvijay@dnitros.dev"]')).toBeVisible();
+  await expect(page.locator('a[href="mailto:digvijay@dnitros.dev"]').first()).toBeVisible();
 });
 
 test("years round down", () => {
@@ -114,9 +117,56 @@ test("links are right", async ({ page }) => {
     "href",
     "mailto:digvijay@dnitros.dev",
   );
-  for (const url of [profile.resume, ...profile.links.map((link) => link.url)]) {
-    expect(url).toMatch(/^https:\/\//);
+  for (const { label, url } of profile.links) {
+    await expect(page.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", url);
   }
+
+  const homelab = page.locator("article", { hasText: "homelab" });
+  await expect(homelab).toContainText("Private repo");
+  await expect(homelab.locator("a")).toHaveCount(0);
+  for (const { name, url } of projects.slice(1)) {
+    await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute("href", url!);
+  }
+
+  const urls = [...profile.links, ...projects].flatMap(({ url }) => url ?? []);
+  for (const url of [profile.resume, ...urls]) expect(url).toMatch(/^https:\/\//);
+});
+
+test("sections are in order", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("h2")).toHaveText([
+    "Experience",
+    "Projects",
+    "Skills",
+    "Education",
+    "Contact",
+  ]);
+});
+
+test("copy email", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Copy email" }).click();
+
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("digvijay@dnitros.dev");
+  await expect(page.getByRole("button", { name: "Copy email" })).toBeVisible({ timeout: 3000 });
+});
+
+test("copy fails quietly", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("copying is blocked"));
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Copy email" }).click();
+  await page.waitForTimeout(200);
+
+  await expect(page.getByRole("button", { name: "Copy email" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "digvijay@dnitros.dev" })).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test("phone layout", async ({ page }) => {
@@ -190,10 +240,17 @@ test.describe("without JavaScript", () => {
           ...row.stack,
         ]),
       ]),
+      ...projects.flatMap(({ name, text, tags }) => [name, text, ...tags]),
+      ...skills.flatMap(({ group, items }) => [group, ...items]),
+      education.degree,
+      `${education.school}, ${education.start} – ${education.end}`,
+      ...profile.links.map((link) => link.label),
+      profile.email,
     ]) {
       expect(text).toContain(shown);
     }
     await expect(page.locator("[data-theme-toggle]")).toBeHidden();
+    await expect(page.getByText("Copy email")).toBeHidden();
   });
 });
 
