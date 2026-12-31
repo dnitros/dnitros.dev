@@ -8,22 +8,22 @@ const { facts, results } = profile.nameplate;
   aria-label="At a glance"
   class="reveal screws relative rounded-xs border border-ink bg-card p-6.5 pt-8 text-base"
 >
-  <dl class="hidden gap-2 md:grid">
+  <dl class="grid gap-2">
     {
       facts.map(([label, value]) => (
-        <div class="flex justify-between gap-4">
+        <div class:list={["justify-between gap-4 md:flex", label === "Based in" ? "flex" : "hidden"]}>
           <dt class="text-muted">{label}</dt>
           <dd class="text-right">{value}</dd>
         </div>
       ))
     }
   </dl>
-  <dl class="grid gap-2.5 border-line md:mt-4.5 md:border-t md:pt-4.5">
+  <dl class="mt-4.5 grid gap-2.5 border-t border-line pt-4.5">
     {
       results.map(([label, value]) => (
         <div class="flex items-baseline justify-between gap-4">
           <dt>{label}</dt>
-          <dd class="text-right font-mono text-[15px] whitespace-nowrap md:text-[17px]">{value}</dd>
+          <dd class="text-right font-mono text-[.9375rem] min-[22.5rem]:whitespace-nowrap md:text-[1.0625rem]">{value}</dd>
         </div>
       ))
     }

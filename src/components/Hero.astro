@@ -11,11 +11,11 @@ const { name, headline, summary, email, resume } = profile;
   <div>
     <h1 class="reveal text-2xl font-bold">{name}</h1>
     <p
-      class="reveal mt-6 font-head text-[clamp(38px,5vw,62px)] leading-[1.1] font-[750] tracking-[-.02em] text-balance"
+      class="reveal mt-6 font-head text-[clamp(2.375rem,5vw,3.875rem)] leading-[1.1] font-[750] tracking-[-.02em] text-balance"
     >
       {headline}
     </p>
-    <p class="reveal mt-6 max-w-[54ch] text-[19px]">{summary}</p>
+    <p class="reveal mt-6 max-w-[54ch] text-[1.1875rem]">{summary}</p>
     <div class="reveal mt-8 flex flex-wrap gap-3">
       <a href={`mailto:${email}`} class="btn btn-main">Email me</a>
       <a href={resume} target="_blank" rel="noopener" class="btn">View resume</a>

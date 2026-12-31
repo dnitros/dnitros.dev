@@ -43,7 +43,7 @@
     background-size: 24px 24px;
     color: var(--color-ink);
     font-family: var(--font-public-sans);
-    font-size: 17px;
+    font-size: 1.0625rem;
     line-height: 1.6;
   }
   h1,
@@ -148,6 +148,41 @@
       animation-name: progress;
       animation-timing-function: linear;
       animation-timeline: scroll();
+    }
+  }
+}
+
+@media print {
+  :root:root {
+    color-scheme: light;
+  }
+  .btn-main {
+    print-color-adjust: exact;
+  }
+}
+
+@supports not (color: light-dark(red, red)) {
+  :root {
+    --color-canvas: #f4f2ec;
+    --color-card: #faf9f5;
+    --color-line: #d6d1c4;
+    --color-ink: #141517;
+    --color-muted: #5a584f;
+    --color-link: #1b4b8a;
+    --color-accent: #d9481e;
+    --color-button: #bf3c16;
+    --color-on-button: #ffffff;
+  }
+  [data-theme-toggle] {
+    display: none;
+  }
+}
+
+@supports not selector(:popover-open) {
+  @media (width < 48rem) {
+    #menu,
+    [popovertarget="menu"] {
+      display: none;
     }
   }
 }

@@ -21,6 +21,7 @@ npm test        # Playwright tests against dist/, so build first
 ## Content
 
 - All personal text lives in `src/data/`, one file per section, each with its own type. Components contain none.
+- The years of experience are worked out at build time. Run the `Site` workflow by hand after 10 December each year, or the number goes out of date.
 - Never invent a role, employer, number or tool. Ask instead.
 - The resume lives in a separate repo and is served at `https://resume.dnitros.dev`. Link to it; never add it here.
 

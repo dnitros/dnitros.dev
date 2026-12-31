@@ -113,10 +113,11 @@ test("links are right", async ({ page }) => {
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", "noopener");
   }
-  await expect(page.getByRole("link", { name: "Email me" })).toHaveAttribute(
-    "href",
-    "mailto:digvijay@dnitros.dev",
-  );
+  const emailLinks = page.locator('a[href^="mailto:"]');
+  await expect(emailLinks).toHaveText(["Email me", "digvijay@dnitros.dev"]);
+  for (const link of await emailLinks.all()) {
+    await expect(link).toHaveAttribute("href", "mailto:digvijay@dnitros.dev");
+  }
   for (const { label, url } of profile.links) {
     await expect(page.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", url);
   }
@@ -174,10 +175,14 @@ test("phone layout", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.locator("h1")).toBeVisible();
-  await expect(page.getByText("Based in")).toBeHidden();
-  for (const label of ["Deploy time", "API response times", "Data validation time"]) {
-    await expect(page.getByText(label, { exact: true })).toBeVisible();
-  }
+  const nameplate = page.getByRole("region", { name: "At a glance" });
+  await expect(nameplate.locator("dt:visible")).toHaveText([
+    "Based in",
+    "Deploy time",
+    "API response times",
+    "Data validation time",
+  ]);
+  await expect(nameplate.getByText("New Delhi")).toBeVisible();
   for (const [, value] of profile.nameplate.results) {
     const box = await page.getByText(value, { exact: true }).boundingBox();
     expect(box!.height, `"${value}" stays on one line`).toBeLessThan(40);
@@ -234,6 +239,14 @@ test("headings clear the sticky row", async ({ page }) => {
     const box = (await heading.boundingBox())!;
     expect(box.y, name).toBeGreaterThanOrEqual(header.y + header.height);
   }
+});
+
+test("section links do not reload a page opened with a query", async ({ page }) => {
+  await page.goto("/?utm_source=test");
+  await page.evaluate(() => Object.assign(window, { kept: true }));
+  await page.getByRole("banner").getByRole("link", { name: "Projects" }).click();
+  await expect(page).toHaveURL("http://localhost:4321/?utm_source=test#projects");
+  expect(await page.evaluate(() => Reflect.get(window, "kept"))).toBe(true);
 });
 
 test("section links work from the not found page", async ({ page }) => {
@@ -318,7 +331,8 @@ test.describe("without JavaScript", () => {
     await page.goto("/");
 
     const { handle, name, headline, summary, nameplate } = profile;
-    const text = await page.locator("body").textContent();
+    await openAllRows(page);
+    const text = await page.locator("body").innerText();
     for (const shown of [
       handle,
       name,
@@ -460,6 +474,17 @@ test("no blocked or third-party requests", async ({ page }) => {
   expect([...hosts]).toEqual(["localhost:4321"]);
 });
 
+test("security policy allows only known scripts", async ({ page }) => {
+  await page.goto("/");
+  const policy = await page
+    .locator('meta[http-equiv="content-security-policy" i]')
+    .getAttribute("content");
+  const scripts = policy!.split(";").find((part) => part.trim().startsWith("script-src "))!;
+  expect(scripts).toContain("'self'");
+  expect(scripts).toContain("https://static.cloudflareinsights.com");
+  expect(scripts).not.toContain("'unsafe-inline'");
+});
+
 for (const width of [1280, 375]) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`no accessibility violations at ${width}px, ${colorScheme}`, async ({ page }) => {
@@ -536,6 +561,86 @@ test("reduced motion", async ({ page }) => {
   }
 });
 
+test("wide text spacing does not scroll sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/");
+  await openAllRows(page);
+  const overflow = await page.evaluate(() => {
+    for (const { style } of document.querySelectorAll<HTMLElement>("body *")) {
+      style.lineHeight = "1.5";
+      style.letterSpacing = "0.12em";
+      style.wordSpacing = "0.16em";
+    }
+    return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  });
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("text follows the browser's text size", async ({ page, context }) => {
+  const sizes = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("body, h2, h3, #skills li, dd")].map((element) =>
+        parseFloat(getComputedStyle(element).fontSize),
+      ),
+    );
+  await page.goto("/");
+  const normal = await sizes();
+  expect(normal[0]).toBe(17);
+
+  const session = await context.newCDPSession(page);
+  await session.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
+  await page.reload();
+  for (const [i, size] of (await sizes()).entries()) {
+    expect(size / normal[i]!).toBeGreaterThanOrEqual(1.2);
+  }
+});
+
+test("side rails show as soon as there is room", async ({ page }) => {
+  await page.goto("/");
+  for (const [width, border] of [[1200, "0px"], [1240, "1px"]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.locator("main"), `at ${width}px`).toHaveCSS("border-left-width", border);
+  }
+});
+
+test("prints in light colours", async ({ page }) => {
+  await page.emulateMedia({ media: "print", colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("body")).toHaveCSS("color", "rgb(20, 21, 23)");
+  await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+  await expect(page.locator("body")).toHaveCSS("color", "rgb(20, 21, 23)");
+});
+
+test.describe("older browsers", () => {
+  test.use({ bypassCSP: true, viewport: { width: 375, height: 800 } });
+
+  test("page still works without light-dark and popover", async ({ page, baseURL }) => {
+    await page.route(`${baseURL}/`, async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      const body = html
+        .replaceAll("light-dark(", "unknown-colour(")
+        .replaceAll(":popover-open", ":unknown-state")
+        .replace(/(<nav[^>]*?) popover(?=[\s>])/, "$1");
+      expect(body).not.toMatch(/<nav[^>]* popover[\s>]/);
+      await route.fulfill({ response, body });
+    });
+    await page.goto("/");
+
+    await expect(page.getByRole("banner")).toHaveCSS("background-color", LIGHT);
+    await expect(page.getByRole("link", { name: "Email me" })).toHaveCSS(
+      "background-color",
+      "rgb(191, 60, 22)",
+    );
+    await expect(page.locator("#menu")).toBeHidden();
+    await expect(page.locator("button[popovertarget=menu]")).toBeHidden();
+    await expect(page.locator("[data-theme-toggle]")).toBeHidden();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator("#menu")).toBeVisible();
+  });
+});
+
 test("skip link", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
@@ -554,12 +659,28 @@ test("focus is visible in both themes", async ({ page }) => {
       await page.keyboard.press("Tab");
       const outline = await page.evaluate(() => {
         const element = document.activeElement!;
-        const { outlineStyle, outlineWidth } = getComputedStyle(element);
-        return { tag: element.tagName, style: outlineStyle, width: parseFloat(outlineWidth) };
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(element);
+        const ring = parseFloat(outlineWidth) + parseFloat(outlineOffset);
+        const box = element.getBoundingClientRect();
+        let clipped = false;
+        for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+          if (parent === document.body || getComputedStyle(parent).overflow === "visible") continue;
+          const edge = parent.getBoundingClientRect();
+          clipped ||= box.top - ring < edge.top || box.bottom + ring > edge.bottom;
+          clipped ||= box.left - ring < edge.left || box.right + ring > edge.right;
+        }
+        return {
+          tag: element.tagName,
+          text: element.textContent,
+          style: outlineStyle,
+          width: parseFloat(outlineWidth),
+          clipped,
+        };
       });
       expect(outline.tag).not.toBe("BODY");
       expect(outline.style).not.toBe("none");
       expect(outline.width).toBeGreaterThanOrEqual(2);
+      expect(outline.clipped, `ring around "${outline.text}" is cut off`).toBe(false);
     }
   }
 });
