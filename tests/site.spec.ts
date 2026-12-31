@@ -209,6 +209,7 @@ test("top row on a wide screen", async ({ page }) => {
 });
 
 test("dnitros.dev goes to the top with a clean address", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const start of ["/", "/#contact", "/nope"]) {
     await page.goto(start);
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
@@ -221,6 +222,7 @@ test("dnitros.dev goes to the top with a clean address", async ({ page }) => {
 });
 
 test("headings clear the sticky row", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
@@ -244,6 +246,7 @@ test.describe("phone menu", () => {
   test.use({ viewport: { width: 375, height: 800 } });
 
   test("phone menu opens, and closes on a link", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const header = page.getByRole("banner");
     const menu = page.locator("#menu");
@@ -485,6 +488,51 @@ test("never scrolls sideways", async ({ page }) => {
       );
       expect(overflow, `at ${width}px, ${colorScheme}`).toBeLessThanOrEqual(0);
     }
+  }
+});
+
+test("load animation is short", async ({ page }) => {
+  await page.addInitScript(() => {
+    const ends: number[] = [];
+    Object.assign(window, { ends });
+    document.addEventListener("animationstart", ({ target }) => {
+      for (const { timeline, effect } of (target as Element).getAnimations()) {
+        if (timeline instanceof DocumentTimeline) ends.push(Number(effect!.getComputedTiming().endTime));
+      }
+    });
+  });
+  await page.goto("/");
+
+  const ends = () => page.evaluate(() => Reflect.get(window, "ends") as number[]);
+  await expect.poll(async () => (await ends()).length).toBe(5);
+  expect(Math.max(...(await ends()))).toBeLessThanOrEqual(700);
+});
+
+test("progress line follows the scroll", async ({ page }) => {
+  await page.goto("/");
+  const width = () =>
+    page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("header")!, "::after").scale));
+  await expect.poll(width).toBe(0);
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+  await expect.poll(width).toBe(1);
+});
+
+test("reduced motion", async ({ page }) => {
+  const style = (selector: string, property: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+  await page.goto("/");
+  expect(await style("html", "scroll-behavior")).toBe("smooth");
+  expect(await style("#projects article", "transition-duration")).toBe("0.12s, 0.12s");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(await style("html", "scroll-behavior")).toBe("auto");
+  for (const selector of ["#projects article", ".btn"]) {
+    expect(await style(selector, "transition-duration"), selector).toBe("0s");
   }
 });
 

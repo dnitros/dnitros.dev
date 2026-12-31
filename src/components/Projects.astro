@@ -8,7 +8,7 @@ import TagList from "./TagList.astro";
   <div class="space-y-4">
     {
       projects.map(({ name, text, tags, url }) => (
-        <article class="rounded-xs border border-line bg-card p-6 hover:shadow-[2px_2px_0_var(--color-ink)]">
+        <article class="lift rounded-xs border border-line bg-card p-6 hover:shadow-[2px_2px_0_var(--color-ink)]">
           <div class="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
             <h3 class="text-[21px] font-bold">
               {url ? (
