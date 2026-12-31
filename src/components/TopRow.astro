@@ -1,14 +1,61 @@
 ---
 import { profile } from "../data/profile";
 import ThemeToggle from "./ThemeToggle.astro";
+
+const sections = ["Experience", "Projects", "Skills", "Contact"];
 ---
 
 <header class="sticky top-0 z-5 border-b border-line bg-canvas">
-  <div class="mx-auto flex min-h-16 max-w-300 items-center gap-3 px-4.5 md:px-8">
-    <a href="/" class="mr-auto flex min-h-11 items-center font-mono text-ink no-underline"
+  <div
+    class="mx-auto flex min-h-16 max-w-300 items-center gap-2 px-4.5 max-[359px]:gap-1.5 md:gap-3 md:px-8"
+  >
+    <a
+      href="/#top"
+      class="mr-auto flex min-h-11 items-center font-mono text-ink no-underline max-[359px]:text-sm"
       >{profile.handle}</a
     >
+    <nav
+      id="menu"
+      popover
+      aria-label="Main"
+      class="fixed inset-x-0 top-16 w-full border-y border-line bg-canvas px-4.5 py-2 text-ink md:static md:mr-3 md:flex md:w-auto md:gap-6 md:border-0 md:p-0"
+    >
+      {
+        sections.map((section) => (
+          <a
+            href={`/#${section.toLowerCase()}`}
+            class="flex min-h-11 items-center text-ink no-underline hover:underline"
+          >
+            {section}
+          </a>
+        ))
+      }
+    </nav>
     <ThemeToggle />
-    <a href={profile.resume} target="_blank" rel="noopener" class="btn btn-main px-3.5">Resume</a>
+    <a
+      href={profile.resume}
+      target="_blank"
+      rel="noopener"
+      class="btn btn-main px-3.5 max-[359px]:px-2.5">Resume</a
+    >
+    <button
+      type="button"
+      popovertarget="menu"
+      aria-label="Menu"
+      title="Menu"
+      class="grid size-11 cursor-pointer place-items-center rounded-xs border border-line hover:border-ink md:hidden"
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-current stroke-2">
+        <path d="M3 6h18M3 12h18M3 18h18"></path>
+      </svg>
+    </button>
   </div>
 </header>
+
+<script>
+  const menu = document.getElementById("menu")!;
+  const close = () => menu.hidePopover();
+
+  menu.addEventListener("click", close);
+  matchMedia("(min-width: 48rem)").addEventListener("change", close);
+</script>

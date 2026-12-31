@@ -193,6 +193,90 @@ test("phone layout", async ({ page }) => {
   }
 });
 
+test("top row on a wide screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText([
+    "Experience",
+    "Projects",
+    "Skills",
+    "Contact",
+  ]);
+  for (const link of await header.getByRole("link").all()) await expect(link).toBeVisible();
+  await expect(header.locator("button[popovertarget=menu]")).toBeHidden();
+  await expect(header.getByRole("link", { name: "dnitros.dev" })).toHaveAttribute("href", "/#top");
+});
+
+test("headings clear the sticky row", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  const header = (await page.getByRole("banner").boundingBox())!;
+  for (const name of ["Experience", "Projects", "Skills", "Contact"]) {
+    await page.getByRole("banner").getByRole("link", { name }).click();
+    const heading = page.getByRole("heading", { level: 2, name });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    const box = (await heading.boundingBox())!;
+    expect(box.y, name).toBeGreaterThanOrEqual(header.y + header.height);
+  }
+});
+
+test("section links work from the not found page", async ({ page }) => {
+  await page.goto("/nope");
+  await page.getByRole("banner").getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Projects" })).toBeInViewport();
+});
+
+test.describe("phone menu", () => {
+  test.use({ viewport: { width: 375, height: 800 } });
+
+  test("phone menu opens, and closes on a link", async ({ page }) => {
+    await page.goto("/");
+    const header = page.getByRole("banner");
+    const menu = page.locator("#menu");
+    await expect(header.getByRole("button", { name: /Switch to/ })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Resume" })).toBeVisible();
+    await expect(menu).toBeHidden();
+
+    await header.getByRole("button", { name: "Menu" }).click();
+    await expect(menu).toBeVisible();
+    for (const link of await menu.getByRole("link").all()) {
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+
+    await menu.getByRole("link", { name: "Projects" }).click();
+    await expect(menu).toBeHidden();
+    const heading = page.getByRole("heading", { level: 2, name: "Projects" });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    const row = (await header.boundingBox())!;
+    expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(row.y + row.height);
+  });
+
+  test("phone menu closes with Escape", async ({ page }) => {
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "Menu" });
+    await button.click();
+    await expect(page.locator("#menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await expect(page.locator("#menu")).toBeHidden();
+    await expect(button).toBeFocused();
+  });
+
+  test("phone menu closes when the screen gets wide", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.setViewportSize({ width: 844, height: 390 });
+
+    await expect(page.locator("#menu:popover-open")).toHaveCount(0);
+    const row = (await page.getByRole("banner").boundingBox())!;
+    const link = (await page.locator("#menu").getByRole("link").first().boundingBox())!;
+    expect(link.y + link.height).toBeLessThanOrEqual(row.y + row.height);
+  });
+});
+
 test("metadata", async ({ page, request }) => {
   await page.goto("/");
 
@@ -251,6 +335,10 @@ test.describe("without JavaScript", () => {
     }
     await expect(page.locator("[data-theme-toggle]")).toBeHidden();
     await expect(page.getByText("Copy email")).toBeHidden();
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.getByRole("button", { name: "Menu" }).click();
+    await expect(page.locator("#menu").getByRole("link", { name: "Projects" })).toBeVisible();
   });
 });
 
