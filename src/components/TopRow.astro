@@ -1,0 +1,14 @@
+---
+import { profile } from "../data/profile";
+import ThemeToggle from "./ThemeToggle.astro";
+---
+
+<header class="sticky top-0 z-5 border-b border-line bg-canvas">
+  <div class="mx-auto flex min-h-16 max-w-300 items-center gap-3 px-4.5 md:px-8">
+    <a href="/" class="mr-auto flex min-h-11 items-center font-mono text-ink no-underline"
+      >{profile.handle}</a
+    >
+    <ThemeToggle />
+    <a href={profile.resume} target="_blank" rel="noopener" class="btn btn-main px-3.5">Resume</a>
+  </div>
+</header>

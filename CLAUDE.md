@@ -31,6 +31,7 @@ npm test        # Playwright tests against dist/, so build first
 - Never set `Cache-Control: no-transform`. It stops Cloudflare from adding its analytics script.
 - All content is readable without JavaScript. Use native HTML and CSS first, and a small script only for extras such as the theme toggle. Do not add a UI framework.
 - Loading the page makes no request to another site, apart from Cloudflare's analytics script.
+- Styles are written into each page (`inlineStylesheets: "always"`). For about a minute after a deploy, new files can return 404 while Cloudflare spreads them, and a separate stylesheet would leave the page unstyled.
 - The script that applies a saved theme goes through `injectScript` in `astro.config.mjs`. Astro adds its hash to the Content Security Policy, which it does not do for `<script is:inline>`.
 - Astro applies the Content Security Policy only to a build, so check scripts and styles with `npm run build`, not `npm run dev`.
 - On the live site, expect one Content Security Policy error in the console. It comes from the bot check Cloudflare adds, which stays on for the whole domain.

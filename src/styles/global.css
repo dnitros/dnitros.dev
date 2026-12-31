@@ -60,3 +60,46 @@
     outline-offset: 3px;
   }
 }
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 18px;
+    border: 1px solid var(--color-ink);
+    border-radius: 2px;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+  .btn:hover {
+    box-shadow: 2px 2px 0 var(--color-ink);
+  }
+  .btn-main {
+    border-color: var(--color-button);
+    background: var(--color-button);
+    color: var(--color-on-button);
+  }
+  .screws::before,
+  .screws::after {
+    position: absolute;
+    top: 7px;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--color-muted);
+    border-radius: 50%;
+    background:
+      linear-gradient(var(--color-muted), var(--color-muted)) center / 8px 2px no-repeat,
+      linear-gradient(var(--color-muted), var(--color-muted)) center / 2px 8px no-repeat;
+    content: "";
+  }
+  .screws::before {
+    left: 7px;
+    rotate: -18deg;
+  }
+  .screws::after {
+    right: 7px;
+    rotate: 15deg;
+  }
+}

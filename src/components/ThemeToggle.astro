@@ -2,8 +2,29 @@
   type="button"
   data-theme-toggle
   hidden
-  class="min-h-11 cursor-pointer rounded-xs border border-line px-3 hover:border-ink"
-></button>
+  class="group grid size-11 cursor-pointer place-items-center rounded-xs border border-line hover:border-ink"
+>
+  <svg
+    data-icon="moon"
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    class="hidden size-5 group-data-[next=dark]:block fill-none stroke-current stroke-2"
+    stroke-linejoin="round"
+  >
+    <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z"></path>
+  </svg>
+  <svg
+    data-icon="sun"
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    class="hidden size-5 group-data-[next=light]:block fill-none stroke-current stroke-2"
+  >
+    <circle cx="12" cy="12" r="4"></circle>
+    <path
+      d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"
+    ></path>
+  </svg>
+</button>
 
 <script>
   const button = document.querySelector<HTMLButtonElement>("[data-theme-toggle]")!;
@@ -15,10 +36,12 @@
     return current === "light" ? "dark" : "light";
   };
 
-  const showLabel = () => {
+  const showNext = () => {
     const next = nextTheme();
-    button.textContent = next === "dark" ? "Dark" : "Light";
-    button.setAttribute("aria-label", `Switch to ${next} theme`);
+    const label = `Switch to ${next} theme`;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.dataset.next = next;
   };
 
   button.addEventListener("click", () => {
@@ -27,10 +50,10 @@
     try {
       localStorage.setItem("theme", next);
     } catch {}
-    showLabel();
+    showNext();
   });
 
-  systemLight.addEventListener("change", showLabel);
-  showLabel();
+  systemLight.addEventListener("change", showNext);
+  showNext();
   button.hidden = false;
 </script>

@@ -1,0 +1,31 @@
+---
+import { profile } from "../data/profile";
+
+const { facts, results } = profile.nameplate;
+---
+
+<section
+  aria-label="At a glance"
+  class="screws relative rounded-xs border border-ink bg-card p-6.5 pt-8 text-base"
+>
+  <dl class="hidden gap-2 md:grid">
+    {
+      facts.map(([label, value]) => (
+        <div class="flex justify-between gap-4">
+          <dt class="text-muted">{label}</dt>
+          <dd class="text-right">{value}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  <dl class="grid gap-2.5 border-line md:mt-4.5 md:border-t md:pt-4.5">
+    {
+      results.map(([label, value]) => (
+        <div class="flex items-baseline justify-between gap-4">
+          <dt>{label}</dt>
+          <dd class="text-right font-mono text-[15px] whitespace-nowrap md:text-[17px]">{value}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</section>

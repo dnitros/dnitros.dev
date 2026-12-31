@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { profile, yearsSince } from "../src/data/profile";
 
 const LIGHT = "rgb(244, 242, 236)";
 const DARK = "rgb(20, 21, 19)";
@@ -21,7 +22,130 @@ test("page shows who this is", async ({ page }) => {
   await expect(page.locator('a[href="mailto:digvijay@dnitros.dev"]')).toBeVisible();
 });
 
-test("theme follows the system", async ({ page }) => {
+test("years round down", () => {
+  expect(yearsSince("2018-12-10", new Date("2027-12-09T12:00:00Z"))).toBe(8);
+  expect(yearsSince("2018-12-10", new Date("2027-12-10T12:00:00Z"))).toBe(9);
+});
+
+test("hero and nameplate", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  await expect(
+    page.getByText(
+      /^DevOps engineer with \d+ years in software, now at Equal Experts\. I work with Kubernetes, Terraform, Helm and CI\/CD on GCP and AWS\.$/,
+    ),
+  ).toBeVisible();
+
+  const nameplate = page.getByRole("region", { name: "At a glance" });
+  await expect(nameplate.locator("dt")).toHaveText([
+    "Role",
+    "At",
+    "Based in",
+    "Experience",
+    "Clouds",
+    "Deploy time",
+    "API response times",
+    "Data validation time",
+  ]);
+  await expect(nameplate.locator("dd")).toHaveText([
+    "DevOps Engineer",
+    "Equal Experts",
+    "New Delhi",
+    /^\d+ years$/,
+    "GCP, AWS",
+    "weeks to 3–5 min",
+    "cut by 80–85%",
+    "cut by 70%",
+  ]);
+  for (const row of await nameplate.locator("dt, dd").all()) await expect(row).toBeVisible();
+});
+
+test("links are right", async ({ page }) => {
+  await page.goto("/");
+
+  const resumeLinks = page.locator('a[href="https://resume.dnitros.dev"]');
+  await expect(resumeLinks).toHaveText(["Resume", "View resume"]);
+  for (const link of await resumeLinks.all()) {
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener");
+  }
+  await expect(page.getByRole("link", { name: "Email me" })).toHaveAttribute(
+    "href",
+    "mailto:digvijay@dnitros.dev",
+  );
+  for (const url of [profile.resume, ...profile.links.map((link) => link.url)]) {
+    expect(url).toMatch(/^https:\/\//);
+  }
+});
+
+test("phone layout", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/");
+
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.getByText("Based in")).toBeHidden();
+  for (const label of ["Deploy time", "API response times", "Data validation time"]) {
+    await expect(page.getByText(label, { exact: true })).toBeVisible();
+  }
+  for (const [, value] of profile.nameplate.results) {
+    const box = await page.getByText(value, { exact: true }).boundingBox();
+    expect(box!.height, `"${value}" stays on one line`).toBeLessThan(40);
+  }
+
+  const targets = page.locator(
+    ":is(a, button, summary):visible:not(p *):not([href='#content'])",
+  );
+  expect(await targets.count()).toBeGreaterThan(0);
+  for (const target of await targets.all()) {
+    const box = await target.boundingBox();
+    expect(box!.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("metadata", async ({ page, request }) => {
+  await page.goto("/");
+
+  const content = (selector: string) => page.locator(selector).getAttribute("content");
+  expect(await content('meta[name="description"]')).toBe(profile.summary);
+  expect(await content('meta[property="og:image"]')).toBe("https://dnitros.dev/og.png");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://dnitros.dev/",
+  );
+  for (const file of ["/og.png", "/favicon.svg"]) {
+    expect((await request.get(file)).status(), file).toBe(200);
+  }
+});
+
+test("styles are inside the page", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0);
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("all content is there without JavaScript", async ({ page }) => {
+    await page.goto("/");
+
+    const { handle, name, headline, summary, nameplate } = profile;
+    const text = await page.locator("body").textContent();
+    for (const shown of [
+      handle,
+      name,
+      headline,
+      summary,
+      ...nameplate.facts.flat(),
+      ...nameplate.results.flat(),
+    ]) {
+      expect(text).toContain(shown);
+    }
+    await expect(page.locator("[data-theme-toggle]")).toBeHidden();
+  });
+});
+
+test("theme follows the system",async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   expect(await background(page)).toBe(LIGHT);
@@ -34,10 +158,17 @@ test("theme follows the system", async ({ page }) => {
 test("toggle overrides the system and survives a reload", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  const toDark = page.getByRole("button", { name: "Switch to dark theme" });
+  await expect(toDark).toHaveAttribute("title", "Switch to dark theme");
+  await expect(toDark.locator("[data-icon=moon]")).toBeVisible();
+  await expect(toDark.locator("[data-icon=sun]")).toBeHidden();
+  await toDark.click();
 
   expect(await background(page)).toBe(DARK);
-  await expect(page.getByRole("button", { name: "Switch to light theme" })).toBeVisible();
+  const toLight = page.getByRole("button", { name: "Switch to light theme" });
+  await expect(toLight).toHaveAttribute("title", "Switch to light theme");
+  await expect(toLight.locator("[data-icon=sun]")).toBeVisible();
+  await expect(toLight.locator("[data-icon=moon]")).toBeHidden();
 
   await page.reload();
   expect(await background(page)).toBe(DARK);
@@ -135,14 +266,17 @@ for (const width of [1280, 375]) {
 }
 
 test("never scrolls sideways", async ({ page }) => {
-  await page.goto("/");
-  await openAllRows(page);
-  for (const width of [1280, 768, 375, 320]) {
-    await page.setViewportSize({ width, height: 800 });
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow, `at ${width}px`).toBeLessThanOrEqual(0);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+    await openAllRows(page);
+    for (const width of [1280, 768, 375, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `at ${width}px, ${colorScheme}`).toBeLessThanOrEqual(0);
+    }
   }
 });
 

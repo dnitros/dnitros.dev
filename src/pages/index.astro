@@ -1,20 +1,9 @@
 ---
+import Hero from "../components/Hero.astro";
 import { profile } from "../data/profile";
 import Base from "../layouts/Base.astro";
-
-const { title, name, headline, email } = profile;
 ---
 
-<Base title={title} description={headline}>
-  <div class="px-4.5 py-11 md:px-8 md:py-22">
-    <h1 class="text-2xl font-bold">{name}</h1>
-    <p
-      class="mt-6 max-w-[18ch] font-head text-[clamp(38px,5vw,62px)] leading-[1.1] font-[750] tracking-[-.02em] text-balance"
-    >
-      {headline}
-    </p>
-    <p class="mt-8">
-      <a href={`mailto:${email}`} class="inline-flex min-h-11 items-center">{email}</a>
-    </p>
-  </div>
+<Base title={profile.title} description={profile.summary}>
+  <Hero />
 </Base>

@@ -5,6 +5,7 @@ const themeScript = `try{const t=localStorage.getItem("theme");if(t==="light"||t
 
 export default defineConfig({
   site: "https://dnitros.dev",
+  build: { inlineStylesheets: "always" },
   integrations: [
     {
       name: "theme-before-paint",

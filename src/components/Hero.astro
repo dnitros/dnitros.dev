@@ -1,0 +1,25 @@
+---
+import { profile } from "../data/profile";
+import Nameplate from "./Nameplate.astro";
+
+const { name, headline, summary, email, resume } = profile;
+---
+
+<div
+  class="grid items-center gap-10 px-4.5 py-11 md:px-8 md:py-22 lg:grid-cols-[7fr_5fr] lg:gap-12"
+>
+  <div>
+    <h1 class="text-2xl font-bold">{name}</h1>
+    <p
+      class="mt-6 font-head text-[clamp(38px,5vw,62px)] leading-[1.1] font-[750] tracking-[-.02em] text-balance"
+    >
+      {headline}
+    </p>
+    <p class="mt-6 max-w-[54ch] text-[19px]">{summary}</p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href={`mailto:${email}`} class="btn btn-main">Email me</a>
+      <a href={resume} target="_blank" rel="noopener" class="btn">View resume</a>
+    </div>
+  </div>
+  <Nameplate />
+</div>
