@@ -23,3 +23,12 @@ const { degree, school, start, end } = education;
   </Section>
   <Contact />
 </Base>
+
+<script>
+  import { careerStart, yearsSince } from "../data/years";
+
+  const years = `${yearsSince(careerStart, new Date())} years`;
+  for (const element of document.querySelectorAll("[data-years]")) {
+    element.textContent = element.textContent!.replace(/\d+ years/, years);
+  }
+</script>

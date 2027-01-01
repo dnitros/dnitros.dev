@@ -13,7 +13,7 @@ const { facts, results } = profile.nameplate;
       facts.map(([label, value]) => (
         <div class:list={["justify-between gap-4 md:flex", label === "Based in" ? "flex" : "hidden"]}>
           <dt class="text-muted">{label}</dt>
-          <dd class="text-right">{value}</dd>
+          <dd data-years class="text-right">{value}</dd>
         </div>
       ))
     }

@@ -15,7 +15,7 @@ const { name, headline, summary, email, resume } = profile;
     >
       {headline}
     </p>
-    <p class="reveal mt-6 max-w-[54ch] text-[1.1875rem]">{summary}</p>
+    <p data-years class="reveal mt-6 max-w-[54ch] text-[1.1875rem]">{summary}</p>
     <div class="reveal mt-8 flex flex-wrap gap-3">
       <a href={`mailto:${email}`} class="btn btn-main">Email me</a>
       <a href={resume} target="_blank" rel="noopener" class="btn">View resume</a>

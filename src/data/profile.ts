@@ -1,3 +1,5 @@
+import { careerStart, yearsSince } from "./years";
+
 export interface Profile {
   handle: string;
   name: string;
@@ -10,15 +12,7 @@ export interface Profile {
   nameplate: { facts: [string, string][]; results: [string, string][] };
 }
 
-export function yearsSince(start: string, now: Date): number {
-  const from = new Date(start);
-  const years = now.getUTCFullYear() - from.getUTCFullYear();
-  const anniversary = new Date(from);
-  anniversary.setUTCFullYear(now.getUTCFullYear());
-  return now < anniversary ? years - 1 : years;
-}
-
-const years = yearsSince("2018-12-10", new Date());
+const years = yearsSince(careerStart, new Date());
 
 export const profile: Profile = {
   handle: "dnitros.dev",

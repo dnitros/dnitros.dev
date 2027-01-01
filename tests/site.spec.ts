@@ -2,9 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { education } from "../src/data/education";
 import { jobs } from "../src/data/experience";
-import { profile, yearsSince } from "../src/data/profile";
+import { profile } from "../src/data/profile";
 import { projects } from "../src/data/projects";
 import { skills } from "../src/data/skills";
+import { yearsSince } from "../src/data/years";
 
 const LIGHT = "rgb(244, 242, 236)";
 const DARK = "rgb(20, 21, 19)";
@@ -29,6 +30,20 @@ test("page shows who this is", async ({ page }) => {
 test("years round down", () => {
   expect(yearsSince("2018-12-10", new Date("2027-12-09T12:00:00Z"))).toBe(8);
   expect(yearsSince("2018-12-10", new Date("2027-12-10T12:00:00Z"))).toBe(9);
+});
+
+test("years update in the browser", async ({ page }) => {
+  for (const [now, years] of [
+    ["2027-12-09T12:00:00Z", "8 years"],
+    ["2027-12-10T12:00:00Z", "9 years"],
+  ] as const) {
+    await page.clock.setFixedTime(now);
+    await page.goto("/");
+    await expect(page.getByText(`DevOps engineer with ${years} in software`)).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "At a glance" }).getByText(years, { exact: true }),
+    ).toBeVisible();
+  }
 });
 
 test("hero and nameplate", async ({ page }) => {
